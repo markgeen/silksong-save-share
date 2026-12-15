@@ -45,7 +45,11 @@ silksong-save-share/
 │   ├── switch-export.sh    # Switch MTP -> 服务器（在运行 DBI 的机器上执行）
 │   ├── switch-import.sh    # 服务器 -> Switch MTP
 │   └── k20-open-port.sh    # 非 host 网络时开放 8093
-└── tests/test_codec.py     # 格式往返测试
+├── skill/                  # AI 指导 Skill（见下文「AI 指导 Skill」）
+│   └── silksong-multidevice-save-share/
+│       ├── SKILL.md
+│       └── references/
+├── tests/test_codec.py     # 格式往返测试
 ```
 
 ## 快速开始（复刻作者环境）
@@ -68,6 +72,39 @@ chmod +x scripts/*.sh
 ./scripts/sync-now.sh
 ```
 
+## Docker 镜像与 CPU 架构
+
+- 基础镜像 `python:3.12-alpine` 是多架构官方镜像（`linux/amd64`、`linux/arm64` 等），本项目没有架构专属二进制，**本地 `docker build` 会自动匹配当前机器架构**：在 K20（ARM64 Ubuntu/DroidSpace）上构出来就是 arm64 镜像，在 x86_64 PC 上构出来就是 amd64 镜像，不需要额外加 `--platform`。
+- 预构建镜像发布在 GitHub Container Registry：`ghcr.io/markgeen/silksong-save-share:latest`，同一 tag 下包含 `linux/amd64` 与 `linux/arm64` 两个平台，`docker pull` / `docker run` 时 Docker 会按本机架构自动选对应镜像（K20、树莓派等 arm64 设备直接拉即可，不用手写 `--platform=linux/arm64`）：
+
+  ```bash
+  docker pull ghcr.io/markgeen/silksong-save-share:latest
+  # 或指定版本
+  docker pull ghcr.io/markgeen/silksong-save-share:v1.0.0
+  ```
+
+  若镜像包可见性仍是 Private，在 GitHub 仓库的 Packages 页面把它设为 Public 后匿名 `docker pull` 才可用。
+- 离线/自建（K20 上推荐）：
+
+  ```bash
+  DOCKER_BUILDKIT=0 docker build --network host -t silksong-save-share:latest .
+  ```
+
+  构建出的镜像只适用于当前 CPU 架构；把 K20 上构的 arm64 镜像拷到 x86 电脑上不能运行，反之亦然。跨架构分发请用上面的多架构 GHCR 镜像，或分别在两台机器上各自 `docker build`。
+
+## AI 指导 Skill
+
+仓库里的 [`skill/silksong-multidevice-save-share/`](skill/silksong-multidevice-save-share/) 是配套的 AI Agent Skill（WorkBuddy / Claude Code 等支持 `SKILL.md` 的客户端可加载），把「识别三端存档 → 备份 → 转换 → Docker 部署 → Switch DBI 桥接 → 排障」整套流程写成可执行的指导，让 AI 直接按你的环境搭起来或排查。
+
+安装到用户级技能目录（以 WorkBuddy 为例）：
+
+```bash
+mkdir -p ~/.workbuddy/skills
+cp -r skill/silksong-multidevice-save-share ~/.workbuddy/skills/
+```
+
+之后对 AI 说「把手机和电脑的丝之歌存档同步起来」「Switch 存档导入 PC」「存档变英文了」等，它会自动加载这份 Skill 并按 `references/` 里的格式、路径、踩坑记录处理。
+
 ## 换到你自己的环境
 
 只需要改 `.env`：
@@ -82,6 +119,8 @@ chmod +x scripts/*.sh
 - `SLOT_VERSION`：写给 PC/手机的 `playerData.version`（默认 `1.1.33339`，对应 Sea of Sorrow）；`auto` 表示跟随源端
 - `SWITCH_SLOT_VERSION`：写给 Switch 的 `playerData.version`（旧版游戏用 `1.0.0.0`）
 - `ENABLE_PC` / `ENABLE_PHONE` / `ENABLE_SWITCH`：按需开关端点
+
+> **手机没有 root？** 当前手机端适配器通过 `adb shell su -c` 读取 `/data/data/org.nx2a.hollowknightsilksong/files/save/`，默认假定手机已 root（Magisk/KernelSU）。无 root 设备可以借 **Shizuku** 授权支持 ADB 权限的文件管理器（如 MT 管理器等）读取该应用私有目录，把 `save/` 里的存档复制到 `/sdcard` 等可访问目录，再把 `PHONE_SAVE_DIR` 指向该目录并配合手动/脚本同步；或者干脆只用 PC + Switch，不启用手机端点。想省事还是 root 最直接。
 
 ## Switch 怎么用
 
