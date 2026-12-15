@@ -1,0 +1,13 @@
+{
+  "name": "丝之歌 · 存档共享",
+  "short_name": "丝之歌存档",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f1419",
+  "theme_color": "#0f1419",
+  "icons": [
+    {"src": "/static/favicon-32x32.png", "sizes": "32x32", "type": "image/png"},
+    {"src": "/static/favicon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "/static/apple-touch-icon.png", "sizes": "180x180", "type": "image/png"}
+  ]
+}

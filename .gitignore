@@ -1,0 +1,10 @@
+.env
+__pycache__/
+*.py[cod]
+data/
+*.dat
+*.log
+*.tar
+*.tar.gz
+.DS_Store
+.venv/

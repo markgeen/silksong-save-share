@@ -1,0 +1,16 @@
+services:
+  silksong-save-share:
+    build: .
+    image: silksong-save-share:latest
+    container_name: silksong-save-share
+    restart: unless-stopped
+    # host networking is required on K20/DroidSpace: bridge mode has no LAN route
+    network_mode: host
+    env_file:
+      - .env
+    volumes:
+      - ./data:/data
+      # Bridge for the Switch: host script copies MTP saves into this folder.
+      - ./data/switch:/data/endpoints/switch
+      # Mount the SSH private key read-only; do NOT bake it into the image.
+      - ${SSH_KEY_HOST:-/root/.ssh/id_ed25519}:/root/.ssh/id_ed25519:ro
